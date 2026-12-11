@@ -1,0 +1,10 @@
+@extends('layouts.app')
+@section('content')
+<div class="mx-auto max-w-5xl">
+    <div class="flex flex-wrap items-end justify-between gap-4"><div><p class="text-sm font-medium text-violet-400">Organisasi keuangan</p><h1 class="mt-1 text-3xl font-semibold">Kategori</h1><p class="mt-2 text-sm text-slate-400">Kelola cara transaksi pemasukan dan pengeluaran dikelompokkan.</p></div></div>
+    <div class="mt-6 grid gap-5 lg:grid-cols-[1fr_2fr]">
+        <form class="rounded-2xl border border-slate-700 bg-slate-800 p-5 shadow-sm" method="POST" action="{{ route('categories.store') }}">@csrf<h2 class="font-semibold">Tambah kategori</h2><label class="mt-4 block text-sm text-slate-300">Nama<input class="mt-1 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white outline-none focus:border-violet-500" name="name" value="{{ old('name') }}" required></label><label class="mt-3 block text-sm text-slate-300">Tipe<select class="mt-1 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white" name="type"><option value="expense">Pengeluaran</option><option value="income">Pemasukan</option></select></label><button class="mt-4 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-medium text-white hover:bg-emerald-600">Simpan kategori</button></form>
+        <div class="grid gap-3 sm:grid-cols-2">@forelse($categories as $category)<div class="flex items-center justify-between rounded-2xl border border-slate-700 bg-slate-800 p-4 shadow-sm"><div><p class="font-medium">{{ $category->name }}</p><p class="mt-1 text-xs {{ $category->type === 'income' ? 'text-emerald-400' : 'text-slate-400' }}">{{ $category->type === 'income' ? 'Pemasukan' : 'Pengeluaran' }} @if($category->is_default)· Bawaan @endif</p></div>@if($category->user_id === auth()->id())<form method="POST" action="{{ route('categories.destroy',$category) }}">@csrf @method('DELETE')<button class="text-xs text-red-500">Hapus</button></form>@endif</div>@empty<div class="rounded-2xl bg-slate-800 p-8 text-center text-slate-400">Belum ada kategori.</div>@endforelse</div>
+    </div>
+</div>
+@endsection
