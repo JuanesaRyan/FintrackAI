@@ -1,4 +1,3 @@
-{{-- Mark: three ledger lines of falling length inside a brass tile. --}}
-<span class="flex h-9 w-9 items-center justify-center rounded-[10px] bg-gradient-to-br from-brass-light to-brass {{ $class ?? '' }}" aria-hidden="true">
-    <svg class="h-5 w-5" viewBox="0 0 20 20" fill="none" stroke="#101B33" stroke-width="2.2" stroke-linecap="round"><path d="M4 5.5h12M4 10h8.5M4 14.5h5"/><circle cx="15.5" cy="14.5" r="1.4" fill="#101B33" stroke="none"/></svg>
-</span>
+{{-- FinTrack mark: an F cut out of a receipt. Small-size cut (heavier F, three teeth) because UI sizes are under 48px.
+     Colour comes from currentColor; the F is a real hole, so it shows whatever sits behind it. --}}
+<svg class="{{ $class ?? 'h-9 w-auto text-brass-light' }}" viewBox="36 24 196 212" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M80 28h108a40 40 0 0 1 40 40v164l-31.33-18.09-31.34 18.09-31.33-18.09-31.33 18.09-31.34-18.09L40 232V68a40 40 0 0 1 40-40Zm4 40a8 8 0 0 0-8 8v124h40v-44h36a16 16 0 0 0 0-32h-36v-24h56a16 16 0 0 0 0-32Z"/></svg>
