@@ -4,7 +4,7 @@ return [
     'ai' => [
         'provider' => env('AI_PROVIDER', 'gemini'),
         'key' => env('AI_API_KEY'),
-        'model' => env('AI_MODEL', 'gemini-2.0-flash'),
+        'model' => env('AI_MODEL', 'gemini-3.6-flash'),
         'url' => env('AI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'),
     ],
 

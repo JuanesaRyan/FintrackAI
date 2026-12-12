@@ -59,7 +59,7 @@ Ambil API key Gemini di [Google AI Studio](https://aistudio.google.com/apikey), 
 ```dotenv
 AI_API_KEY=isi-key-kamu
 AI_PROVIDER=gemini
-AI_MODEL=gemini-3-flash-preview
+AI_MODEL=gemini-3.6-flash
 AI_API_URL=https://generativelanguage.googleapis.com/v1beta
 ```
 
