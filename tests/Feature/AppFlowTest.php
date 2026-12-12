@@ -160,4 +160,95 @@ class AppFlowTest extends TestCase
         $this->post('/chat', ['message' => 'beli bensin 20rb'])->assertRedirect();
         $this->get('/dashboard')->assertOk();
     }
+
+    public function test_invalid_dashboard_dates_fall_back_instead_of_500(): void
+    {
+        $this->registerUser();
+        $this->get('/dashboard?from=abc&to=xyz')->assertOk();
+        $this->get('/dashboard?from=2026-02-01&to=2026-01-01')->assertOk();
+    }
+
+    public function test_amounts_beyond_decimal_15_2_are_rejected(): void
+    {
+        $this->registerUser();
+        $tooBig = '10000000000000';
+
+        $this->post('/transactions', [
+            'description' => 'Terlalu besar', 'amount' => $tooBig, 'type' => 'income',
+            'transaction_date' => now()->toDateString(),
+        ])->assertSessionHasErrors('amount');
+        $this->post('/budgets', [
+            'name' => 'Besar', 'amount' => $tooBig, 'period' => 'monthly', 'start_date' => now()->toDateString(),
+        ])->assertSessionHasErrors('amount');
+        $this->post('/goals', ['name' => 'Besar', 'target_amount' => $tooBig, 'current_amount' => $tooBig])
+            ->assertSessionHasErrors(['target_amount', 'current_amount']);
+
+        $this->mock(TransactionParser::class)->shouldReceive('parse')->andReturn(['transactions' => [[
+            'description' => 'AI besar', 'amount' => $tooBig, 'type' => 'expense', 'transaction_date' => now()->toDateString(),
+        ]]]);
+        $this->post('/chat', ['message' => 'beli pulau'])->assertRedirect()->assertSessionHas('error');
+    }
+
+    public function test_budget_shows_spending_and_rejects_foreign_category(): void
+    {
+        $other = $this->registerUser();
+        $this->post('/categories', ['name' => 'Rahasia', 'type' => 'expense']);
+        $foreign = Category::where('user_id', $other->id)->firstOrFail();
+        $this->post('/logout');
+
+        $user = $this->registerUser();
+        $this->post('/budgets', [
+            'name' => 'Curang', 'amount' => 100000, 'period' => 'monthly',
+            'category_id' => $foreign->id, 'start_date' => now()->startOfMonth()->toDateString(),
+        ])->assertSessionHasErrors('category_id');
+
+        $this->post('/budgets', [
+            'name' => 'Belanja', 'amount' => 100000, 'period' => 'monthly',
+            'start_date' => now()->startOfMonth()->toDateString(),
+        ])->assertSessionHasNoErrors();
+        $this->post('/transactions', [
+            'description' => 'Sabun', 'amount' => 25000, 'type' => 'expense',
+            'transaction_date' => now()->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->get('/budgets')->assertOk()->assertSee('25%')->assertSee('Rp25.000');
+        $this->get('/dashboard')->assertOk()->assertSee('Belanja');
+    }
+
+    public function test_login_is_rate_limited(): void
+    {
+        $user = $this->registerUser();
+        $this->post('/logout');
+
+        foreach (range(1, 5) as $i) {
+            $this->post('/login', ['email' => $user->email, 'password' => 'salah'])->assertSessionHasErrors('email');
+        }
+        $this->post('/login', ['email' => $user->email, 'password' => 'Rahasia#123'])->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->assertStringContainsString('Terlalu banyak percobaan', session('errors')->first('email'));
+    }
+
+    public function test_validation_messages_are_indonesian(): void
+    {
+        $this->registerUser();
+        $this->post('/transactions', ['type' => 'expense', 'transaction_date' => now()->toDateString()]);
+        $this->assertSame('Deskripsi wajib diisi.', session('errors')->first('description'));
+    }
+
+    public function test_chat_reply_does_not_show_raw_json(): void
+    {
+        $user = $this->registerUser();
+        $this->mock(TransactionParser::class)->shouldReceive('parse')->andReturn(['transactions' => [[
+            'description' => 'Kopi', 'amount' => 20000, 'type' => 'expense', 'transaction_date' => now()->toDateString(),
+        ]]]);
+        $this->post('/chat', ['message' => 'kopi 20rb']);
+        $this->assertStringNotContainsString('{', $user->chatMessages()->latest('id')->first()->response);
+    }
+
+    public function test_pages_load_no_cdn_assets(): void
+    {
+        $this->get('/login')->assertOk()->assertSee('/css/app.css', false)
+            ->assertDontSee('cdn.tailwindcss.com', false)->assertDontSee('fonts.googleapis.com', false);
+        $this->assertFileExists(public_path('css/app.css'));
+    }
 }

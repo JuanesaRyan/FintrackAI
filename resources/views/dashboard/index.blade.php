@@ -83,6 +83,23 @@
                     @endforelse
                 </div>
             </section>
+
+            @if($budgets->isNotEmpty())
+            <section>
+                <div class="flex items-baseline justify-between">
+                    <h2 class="font-display text-lg font-semibold">Anggaran</h2>
+                    <a class="link text-sm" href="{{ route('budgets.index') }}">Kelola</a>
+                </div>
+                <div class="mt-4 space-y-4">
+                    @foreach($budgets as $budget)
+                        <div>
+                            <div class="flex items-baseline justify-between text-sm"><span class="font-medium">{{ $budget->name }}</span><span class="num {{ $budget->usage > 100 ? 'text-brick' : 'text-fog' }}">{{ $budget->usage }}%</span></div>
+                            <div class="meter mt-2"><span class="{{ $budget->usage > 100 ? 'bg-brick' : 'bg-forest' }}" style="width: {{ min(100, $budget->usage) }}%"></span></div>
+                        </div>
+                    @endforeach
+                </div>
+            </section>
+            @endif
         </aside>
     </div>
 </div>

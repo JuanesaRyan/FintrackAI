@@ -13,7 +13,7 @@
                 <div class="max-w-[88%] md:max-w-[75%] rounded-2xl rounded-tl-md border border-paper-line bg-paper-2 px-4 py-3 text-[15px] leading-relaxed text-ink/90"><p class="whitespace-pre-wrap break-words">{{ $m->response }}</p></div>
             </div>
         @endif
-        <p class="text-right text-[11px] text-fog-2">
+        <p class="text-right text-[11px] text-fog">
             {{ $m->created_at?->translatedFormat('d M Y, H:i') }}
             @if($m->status === 'failed')<span class="ml-1 font-medium text-brick">Tidak terproses</span>@elseif($m->status === 'clarification')<span class="ml-1 font-medium text-brass-dark">Butuh detail tambahan</span>@endif
         </p>

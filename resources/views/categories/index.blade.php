@@ -30,7 +30,7 @@
                                 @if($category->user_id === auth()->id())
                                     <form method="POST" action="{{ route('categories.destroy', $category) }}" data-confirm="Hapus kategori “{{ $category->name }}”?">@csrf @method('DELETE')<button class="btn btn-danger sm:opacity-0 sm:group-hover:opacity-100 sm:focus:opacity-100" type="submit">Hapus</button></form>
                                 @else
-                                    <span class="text-xs text-fog-2">Bawaan</span>
+                                    <span class="text-xs text-fog">Bawaan</span>
                                 @endif
                             </li>
                         @empty

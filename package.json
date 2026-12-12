@@ -2,11 +2,15 @@
     "private": true,
     "scripts": {
         "dev": "vite",
-        "build": "vite build"
+        "build": "vite build",
+        "build:css": "tailwindcss -i resources/css/app.css -o public/css/app.css --minify"
     },
     "devDependencies": {
+        "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+        "@fontsource-variable/geist": "^5.3.1",
         "axios": "^1.1.2",
         "laravel-vite-plugin": "^0.7.2",
+        "tailwindcss": "^3.4.19",
         "vite": "^4.0.0"
     }
 }

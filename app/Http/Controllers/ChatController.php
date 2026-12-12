@@ -51,7 +51,7 @@ class ChatController extends Controller
                 foreach ($transactions as $transaction) {
                     $validated = Validator::make($transaction, [
                         'description' => 'required|string|max:255',
-                        'amount' => 'required|numeric|min:0.01',
+                        'amount' => 'required|numeric|min:0.01|max:'.Transaction::MAX_AMOUNT,
                         'type' => 'required|in:income,expense',
                         'transaction_date' => 'required|date',
                         'category' => 'nullable|string|max:100',
@@ -62,7 +62,7 @@ class ChatController extends Controller
                         return Validator::make($item, [
                             'name' => 'required|string|max:255',
                             'quantity' => 'nullable|numeric|min:0.01',
-                            'price' => 'required|numeric|min:0',
+                            'price' => 'required|numeric|min:0|max:'.Transaction::MAX_AMOUNT,
                         ])->validate();
                     })->values()->all();
 
@@ -98,7 +98,7 @@ class ChatController extends Controller
                 : 'Saya membutuhkan detail transaksi yang lebih jelas.';
             $message->update([
                 'status' => $created ? 'processed' : 'clarification',
-                'response' => $response.' '.json_encode($transactions, JSON_UNESCAPED_UNICODE),
+                'response' => $response,
             ]);
 
             return redirect()->route('dashboard')->with('success', $response);

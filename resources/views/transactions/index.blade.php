@@ -14,7 +14,7 @@
     <form class="mt-8 flex flex-wrap items-end gap-3" method="GET" role="search">
         <label class="relative min-w-[14rem] flex-1">
             <span class="sr-only">Cari transaksi</span>
-            <span class="pointer-events-none absolute left-3.5 top-[1.15rem] text-fog-2">@include('partials.icon', ['n' => 'search', 'class' => 'h-4 w-4'])</span>
+            <span class="pointer-events-none absolute left-3.5 top-[1.15rem] text-fog">@include('partials.icon', ['n' => 'search', 'class' => 'h-4 w-4'])</span>
             <input class="field pl-10" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari deskripsi">
         </label>
         <label class="w-40"><span class="sr-only">Tipe</span>

@@ -24,12 +24,17 @@
 
         <div>
             @forelse($budgets as $budget)
-                <div class="flex flex-wrap items-end justify-between gap-4 border-b border-paper-line py-6 first:pt-0">
+                @php $over = $budget->usage > 100; @endphp
+                <div class="border-b border-paper-line py-6 first:pt-0">
+                <div class="flex flex-wrap items-end justify-between gap-4">
                     <div>
                         <h2 class="font-display text-xl font-semibold">{{ $budget->name }}</h2>
                         <p class="mt-1 text-sm text-fog">{{ $budget->category?->name ?? 'Semua kategori' }}, {{ strtolower($periods[$budget->period] ?? $budget->period) }} sejak {{ $budget->start_date?->translatedFormat('d M Y') }}</p>
                     </div>
                     <p class="num font-display text-3xl font-semibold tracking-tight"><span class="rp">Rp</span>{{ number_format($budget->amount, 0, ',', '.') }}</p>
+                </div>
+                <div class="meter mt-4"><span class="{{ $over ? 'bg-brick' : 'bg-forest' }}" style="width: {{ min(100, $budget->usage) }}%"></span></div>
+                <p class="mt-2 flex justify-between text-sm"><span class="text-fog">Terpakai periode ini: <span class="num font-medium text-ink">Rp{{ number_format($budget->spent, 0, ',', '.') }}</span></span><span class="num font-medium {{ $over ? 'text-brick' : 'text-fog' }}">{{ $budget->usage }}%{{ $over ? ', lewat batas' : '' }}</span></p>
                 </div>
             @empty
                 <div class="rounded-2xl border border-dashed border-paper-line px-6 py-16 text-center">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\{Budget, Category, SavingGoal, Transaction};
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class FinanceController extends Controller
 {
@@ -41,12 +42,12 @@ class FinanceController extends Controller
 
     public function budgets(Request $request)
     {
-        return view('budgets.index', ['budgets' => $request->user()->budgets()->with('category')->latest()->get(), 'categories' => $this->userCategories($request)]);
+        return view('budgets.index', ['budgets' => $request->user()->budgets()->with('category')->latest()->get()->each->withSpent(), 'categories' => $this->userCategories($request)]);
     }
 
     public function storeBudget(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string|max:100', 'amount' => 'required|numeric|min:0.01', 'period' => 'required|in:weekly,monthly,yearly', 'category_id' => 'nullable|exists:categories,id', 'start_date' => 'required|date', 'end_date' => 'nullable|date|after_or_equal:start_date']);
+        $data = $request->validate(['name' => 'required|string|max:100', 'amount' => 'required|numeric|min:0.01|max:'.Transaction::MAX_AMOUNT, 'period' => 'required|in:weekly,monthly,yearly', 'category_id' => ['nullable', Rule::exists('categories', 'id')->where(fn ($q) => $q->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', $request->user()->id)))], 'start_date' => 'required|date', 'end_date' => 'nullable|date|after_or_equal:start_date']);
         $data['user_id'] = $request->user()->id;
         $request->user()->budgets()->create($data);
         return back()->with('success', 'Anggaran berhasil dibuat.');
@@ -59,7 +60,7 @@ class FinanceController extends Controller
 
     public function storeGoal(Request $request)
     {
-        $data = $request->validate(['name' => 'required|string|max:100', 'target_amount' => 'required|numeric|min:0.01', 'current_amount' => 'nullable|numeric|min:0', 'target_date' => 'nullable|date']);
+        $data = $request->validate(['name' => 'required|string|max:100', 'target_amount' => 'required|numeric|min:0.01|max:'.Transaction::MAX_AMOUNT, 'current_amount' => 'nullable|numeric|min:0|max:'.Transaction::MAX_AMOUNT, 'target_date' => 'nullable|date']);
         $data['current_amount'] = $data['current_amount'] ?? 0;
         $request->user()->savingGoals()->create($data + ['status' => 'active']);
         return back()->with('success', 'Target tabungan berhasil dibuat.');

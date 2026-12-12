@@ -2,7 +2,7 @@
 <form class="rounded-2xl border border-paper-line bg-paper-2 p-2 shadow-[0_18px_40px_-28px_rgba(16,27,51,.45)] transition focus-within:border-ink/40 focus-within:shadow-[0_0_0_4px_rgba(184,137,43,.15)]" method="POST" action="{{ route('chat.store') }}" enctype="multipart/form-data" data-composer>
     @csrf
     <label class="sr-only" for="{{ $id }}-message">Pesan untuk asisten</label>
-    <textarea id="{{ $id }}-message" class="block max-h-60 min-h-[3.5rem] w-full resize-none border-0 bg-transparent px-3 py-3 text-[15px] text-ink placeholder:text-fog-2 focus:outline-none focus:ring-0" name="message" rows="2" placeholder="{{ $placeholder ?? 'Contoh: bayar listrik 200rb kemarin' }}"></textarea>
+    <textarea id="{{ $id }}-message" class="block max-h-60 min-h-[3.5rem] w-full resize-none border-0 bg-transparent px-3 py-3 text-[15px] text-ink placeholder:text-fog focus:outline-none focus:ring-0" name="message" rows="2" placeholder="{{ $placeholder ?? 'Contoh: bayar listrik 200rb kemarin' }}"></textarea>
     <div class="flex items-center justify-between gap-3 px-1 pb-1">
         <label class="attach inline-flex cursor-pointer items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-fog transition hover:bg-paper hover:text-ink focus-within:outline focus-within:outline-2 focus-within:outline-brass">
             <span class="clip inline-flex">@include('partials.icon', ['n' => 'clip', 'class' => 'h-4 w-4'])</span>

@@ -24,7 +24,7 @@ FinTrack AI adalah aplikasi keuangan pribadi berbasis Laravel 10. Kamu cukup men
 | Bagian | Pilihan |
 |---|---|
 | Backend | Laravel 10, PHP 8.1+ |
-| Tampilan | Blade, Tailwind CSS (CDN), font Bricolage Grotesque dan Geist |
+| Tampilan | Blade, Tailwind CSS 3 (dikompilasi ke `public/css/app.css`), font Bricolage Grotesque dan Geist yang disajikan dari `public/fonts` |
 | Database | MySQL/MariaDB (lokal), PostgreSQL/Neon (Vercel) |
 | AI | Google Gemini lewat REST API |
 | Hosting | Vercel dengan runtime `vercel-php` |
@@ -52,6 +52,17 @@ Siapkan PHP 8.1+, Composer, dan MySQL. Laragon di Windows sudah menyediakan keti
 
 4. Buka http://localhost:8000 dan masuk dengan akun demo `demo@example.com` / `password`. Ganti password akun ini sebelum memakai data asli.
 
+## Mengubah tampilan
+
+Kelas Tailwind dikompilasi dari `resources/css/app.css` dan `tailwind.config.js`. Setelah mengubah Blade atau CSS, jalankan:
+
+```powershell
+npm install
+npm run build:css
+```
+
+Commit juga `public/css/app.css` yang dihasilkan, karena runtime PHP di Vercel tidak menjalankan npm.
+
 ## Mengaktifkan AI
 
 Ambil API key Gemini di [Google AI Studio](https://aistudio.google.com/apikey), lalu isi `.env`:
@@ -70,7 +81,7 @@ Tanpa `AI_API_KEY`, chat tetap menyimpan pesanmu dan menampilkan pesan "AI belum
 Repo ini sudah siap untuk Vercel:
 
 - `api/index.php` meneruskan setiap request ke `public/index.php`.
-- `vercel.json` memakai runtime `vercel-php`, mengarahkan cache dan view Laravel ke `/tmp`, menyimpan sesi di cookie, dan menyajikan ikon serta file `public/brand` secara langsung.
+- `vercel.json` memakai runtime `vercel-php`, mengarahkan cache dan view Laravel ke `/tmp`, menyimpan sesi di cookie, menyimpan cache (termasuk batas percobaan login) di tabel `cache`, dan menyajikan ikon, `public/brand`, `public/css/app.css`, serta `public/fonts` secara langsung.
 - Migrasi berjalan di MySQL maupun PostgreSQL.
 
 Langkah pertama kali:
