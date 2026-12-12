@@ -283,7 +283,9 @@ class AppFlowTest extends TestCase
 
         $this->assertSame('Halo', $result['reply']);
         \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'rahasia-key')
-            && ! str_contains($request->url(), 'rahasia-key'));
+            && ! str_contains($request->url(), 'rahasia-key')
+            && $request['generationConfig']['thinkingConfig']['thinkingLevel'] === 'minimal'
+            && ! isset($request['generationConfig']['temperature']));
     }
 
     public function test_chat_errors_never_expose_the_api_key(): void
