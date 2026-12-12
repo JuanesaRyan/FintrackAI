@@ -312,4 +312,17 @@ class AppFlowTest extends TestCase
         \Illuminate\Support\Facades\Http::assertSentCount(1);
         $this->assertStringContainsString('Batas pemakaian AI tercapai', $user->chatMessages()->latest('id')->first()->response);
     }
+
+    public function test_daily_quota_error_is_explained(): void
+    {
+        $user = $this->registerUser();
+        config(['services.ai.key' => 'k', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'm']);
+        \Illuminate\Support\Facades\Http::fake(['gemini.test/*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 429, 'details' => [
+            ['@type' => 'type.googleapis.com/google.rpc.QuotaFailure', 'violations' => [['quotaId' => 'GenerateRequestsPerDayPerProjectPerModel-FreeTier']]],
+        ]]], 429)]);
+
+        $this->post('/chat', ['message' => 'gaji 5 juta']);
+
+        $this->assertStringContainsString('Kuota harian AI sudah habis', $user->chatMessages()->latest('id')->first()->response);
+    }
 }

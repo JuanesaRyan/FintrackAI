@@ -165,6 +165,12 @@ class ChatController extends Controller
         if ($e instanceof RequestException) {
             $status = $e->response->status();
             if ($status === 429) {
+                $quotas = collect(data_get($e->response->json(), 'error.details.*.violations.*.quotaId', []));
+                logger()->warning('AI quota exceeded', ['quota' => $quotas->implode(', ')]);
+                if ($quotas->contains(fn ($id) => str_contains($id, 'PerDay'))) {
+                    return 'Kuota harian AI sudah habis. Coba lagi besok, atau aktifkan billing di Google AI Studio agar kuotanya lebih besar.';
+                }
+
                 return 'Batas pemakaian AI tercapai (kuota API key). Tunggu sekitar satu menit, lalu kirim lagi.';
             }
             if (in_array($status, [500, 502, 503, 504], true)) {
