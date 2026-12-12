@@ -76,10 +76,10 @@ class TransactionParser
         return $data;
     }
 
-    /** Retries busy (429/5xx) and timed-out calls twice; Gemini often returns 503 under high demand. */
+    /** Retries busy (5xx) and timed-out calls twice; Gemini often returns 503 under high demand. 429 is a quota limit, so retrying only burns more quota. */
     private function client(): PendingRequest
     {
         return Http::timeout(40)->retry(3, 1500, fn ($e) => $e instanceof ConnectionException
-            || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 504], true)));
+            || ($e instanceof RequestException && in_array($e->response->status(), [500, 502, 503, 504], true)));
     }
 }

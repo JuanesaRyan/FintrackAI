@@ -300,4 +300,16 @@ class AppFlowTest extends TestCase
         $this->assertSame('failed', $failed->status);
         $this->assertSame('Layanan AI sedang sibuk. Coba kirim lagi dalam beberapa saat.', $failed->response);
     }
+
+    public function test_quota_errors_are_not_retried_and_explained(): void
+    {
+        $user = $this->registerUser();
+        config(['services.ai.key' => 'k', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'm']);
+        \Illuminate\Support\Facades\Http::fake(['gemini.test/*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 429]], 429)]);
+
+        $this->post('/chat', ['message' => 'gaji 5 juta'])->assertRedirect();
+
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+        $this->assertStringContainsString('Batas pemakaian AI tercapai', $user->chatMessages()->latest('id')->first()->response);
+    }
 }

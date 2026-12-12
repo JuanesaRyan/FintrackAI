@@ -164,7 +164,10 @@ class ChatController extends Controller
         }
         if ($e instanceof RequestException) {
             $status = $e->response->status();
-            if (in_array($status, [429, 500, 502, 503, 504], true)) {
+            if ($status === 429) {
+                return 'Batas pemakaian AI tercapai (kuota API key). Tunggu sekitar satu menit, lalu kirim lagi.';
+            }
+            if (in_array($status, [500, 502, 503, 504], true)) {
                 return 'Layanan AI sedang sibuk. Coba kirim lagi dalam beberapa saat.';
             }
 
