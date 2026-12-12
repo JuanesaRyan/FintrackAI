@@ -7,7 +7,7 @@ return [
         'model' => env('AI_MODEL', 'gemini-3.6-flash'),
         'url' => env('AI_API_URL', 'https://generativelanguage.googleapis.com/v1beta'),
         // Gemini 3 thinking level: minimal | low | medium | high. Lower answers faster.
-        'thinking_level' => env('AI_THINKING_LEVEL', 'minimal'),
+        'thinking_level' => env('AI_THINKING_LEVEL', 'medium'),
     ],
 
     /*

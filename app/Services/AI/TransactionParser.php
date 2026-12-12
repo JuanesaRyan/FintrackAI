@@ -47,7 +47,7 @@ class TransactionParser
                 'contents' => [
                     ['role' => 'user', 'parts' => $parts],
                 ],
-                // Gemini 3 defaults to medium/high thinking, which made replies take 25-55 s; this task needs little.
+                // Thinking level from AI_THINKING_LEVEL (medium: slower, 25-55 s, but more careful analysis).
                 // Temperature stays at the default 1.0: Google warns lower values can make Gemini 3 loop.
                 'generationConfig' => [
                     'responseMimeType' => 'application/json',

@@ -284,7 +284,7 @@ class AppFlowTest extends TestCase
         $this->assertSame('Halo', $result['reply']);
         \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'rahasia-key')
             && ! str_contains($request->url(), 'rahasia-key')
-            && $request['generationConfig']['thinkingConfig']['thinkingLevel'] === 'minimal'
+            && $request['generationConfig']['thinkingConfig']['thinkingLevel'] === 'medium'
             && ! isset($request['generationConfig']['temperature']));
     }
 

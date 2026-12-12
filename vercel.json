@@ -23,6 +23,7 @@
     "DB_CONNECTION": "pgsql",
     "AI_PROVIDER": "gemini",
     "AI_MODEL": "gemini-3.6-flash",
+    "AI_THINKING_LEVEL": "medium",
     "AI_API_URL": "https://generativelanguage.googleapis.com/v1beta"
   }
 }
