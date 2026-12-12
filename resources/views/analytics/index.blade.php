@@ -1,10 +1,54 @@
 @extends('layouts.app')
+@section('title', 'Analitik')
 @section('content')
-<div class="mx-auto max-w-5xl"><p class="text-sm font-medium text-violet-400">Mengenal pola finansial</p><h1 class="mt-1 text-3xl font-semibold">Analitik</h1><p class="mt-2 text-sm text-slate-400">Ringkasan dari seluruh transaksi yang tersimpan.</p><div class="mt-6 grid gap-4 sm:grid-cols-3"><div class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><p class="text-sm text-slate-400">Total pemasukan</p><p class="mt-2 text-2xl font-semibold text-emerald-400">Rp {{ number_format($income,0,',','.') }}</p></div><div class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><p class="text-sm text-slate-400">Total pengeluaran</p><p class="mt-2 text-2xl font-semibold text-red-400">Rp {{ number_format($expense,0,',','.') }}</p></div><div class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><p class="text-sm text-slate-400">Arus kas</p><p class="mt-2 text-2xl font-semibold text-violet-400">Rp {{ number_format($income-$expense,0,',','.') }}</p></div></div><div class="mt-6 grid gap-5 lg:grid-cols-2"><div class="rounded-2xl border border-slate-700 bg-slate-800 p-5"><h2 class="font-semibold">Pengeluaran berdasarkan kategori</h2><div class="mt-4"><canvas id="category-chart" height="230"></canvas></div></div><div class="rounded-2xl border border-violet-500/30 bg-violet-500/10 p-5"><div class="flex h-10 w-10 items-center justify-center rounded-full bg-violet-500/20 text-xl text-violet-400">✦</div><h2 class="mt-4 font-semibold">AI Insight</h2><p class="mt-2 text-sm leading-6 text-slate-300">Gunakan AI Chat untuk meminta analisis kondisi keuangan, menemukan kategori terbesar, atau membuat rencana anggaran yang lebih personal.</p><a class="mt-5 inline-flex rounded-xl bg-violet-500 hover:bg-violet-600 px-4 py-2 text-sm font-medium text-white" href="{{ route('dashboard') }}">Tanya AI</a></div></div></div>
-@push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script>
-new Chart(document.getElementById('category-chart'), { type: 'doughnut', data: { labels: @json($byCategory->keys()), datasets: [{ data: @json($byCategory->values()), backgroundColor: ['#16A36A', '#7651F5', '#172033', '#94A3B8', '#F59E0B', '#EF4444'], borderWidth: 0 }] }, options: { plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', usePointStyle: true, padding: 16 } } } } });
-</script>
-@endpush
+@php
+    $idr = fn ($v) => number_format(abs($v), 0, ',', '.');
+    $net = $income - $expense;
+    $max = max(1, $byCategory->max() ?? 1);
+    $total = max(1, $byCategory->sum());
+    $savingRate = $income > 0 ? round($net / $income * 100) : null;
+@endphp
+<div class="mx-auto max-w-5xl" data-enter>
+    <div>
+        <h1 class="font-display text-4xl font-semibold tracking-tight">Analitik</h1>
+        <p class="mt-2 text-sm text-fog">Ringkasan dari seluruh transaksi yang pernah kamu catat.</p>
+    </div>
+
+    <section class="mt-10 grid gap-px overflow-hidden rounded-2xl border border-paper-line bg-paper-line sm:grid-cols-3">
+        <div class="bg-paper-2 p-6"><p class="text-sm text-fog">Total pemasukan</p><p class="num mt-3 font-display text-3xl font-semibold tracking-tight text-forest"><span class="rp">Rp</span>{{ $idr($income) }}</p></div>
+        <div class="bg-paper-2 p-6"><p class="text-sm text-fog">Total pengeluaran</p><p class="num mt-3 font-display text-3xl font-semibold tracking-tight text-brick"><span class="rp">Rp</span>{{ $idr($expense) }}</p></div>
+        <div class="bg-ink p-6 text-white">
+            <p class="text-sm text-fog-2">Arus kas bersih</p>
+            <p class="num mt-3 font-display text-3xl font-semibold tracking-tight">{{ $net < 0 ? '−' : '' }}<span class="rp">Rp</span>{{ $idr($net) }}</p>
+            @if(! is_null($savingRate))<p class="mt-2 text-xs text-brass-light">{{ $savingRate }}% dari pemasukan tersisa</p>@endif
+        </div>
+    </section>
+
+    <div class="mt-12 grid gap-12 lg:grid-cols-[1.6fr_1fr]">
+        <section>
+            <h2 class="font-display text-xl font-semibold">Pengeluaran per kategori</h2>
+            <ol class="mt-6 space-y-5">
+                @forelse($byCategory as $name => $sum)
+                    <li>
+                        <div class="flex items-baseline gap-3 text-sm">
+                            <span class="font-medium">{{ $name }}</span>
+                            <span class="num text-xs text-fog">{{ round($sum / $total * 100) }}%</span>
+                            <span class="num ml-auto font-semibold">Rp {{ $idr($sum) }}</span>
+                        </div>
+                        <div class="meter mt-2 h-2.5 bg-transparent"><span class="{{ $loop->first ? 'bg-ink' : 'bg-fog-2/60' }}" style="width: {{ $sum / $max * 100 }}%; animation-delay: {{ .15 + $loop->index * .06 }}s"></span></div>
+                    </li>
+                @empty
+                    <li class="rounded-2xl border border-dashed border-paper-line px-6 py-12 text-center text-sm text-fog">Belum ada pengeluaran untuk dianalisis.</li>
+                @endforelse
+            </ol>
+        </section>
+
+        <aside class="h-fit rounded-2xl bg-ink p-7 text-white">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-brass-light/15 text-brass-light">@include('partials.icon', ['n' => 'spark'])</span>
+            <h2 class="mt-5 font-display text-xl font-semibold">Minta penjelasan</h2>
+            <p class="mt-2 text-sm leading-relaxed text-fog-2">Asisten bisa membaca angka di atas dan menjelaskan pos mana yang paling bisa dihemat bulan depan.</p>
+            <a class="btn btn-brass mt-6" href="{{ route('dashboard') }}"><span>Tanya asisten</span></a>
+        </aside>
+    </div>
+</div>
 @endsection

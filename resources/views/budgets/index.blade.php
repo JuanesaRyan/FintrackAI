@@ -1,4 +1,43 @@
 @extends('layouts.app')
+@section('title', 'Anggaran')
 @section('content')
-<div class="mx-auto max-w-5xl"><div><p class="text-sm font-medium text-violet-400">Rencana pengeluaran</p><h1 class="mt-1 text-3xl font-semibold">Anggaran</h1><p class="mt-2 text-sm text-slate-400">Tetapkan batas pengeluaran agar keputusan finansial lebih terarah.</p></div><div class="mt-6 grid gap-5 lg:grid-cols-[1fr_2fr]"><form class="rounded-2xl border border-slate-700 bg-slate-800 p-5 shadow-sm" method="POST" action="{{ route('budgets.store') }}">@csrf<h2 class="font-semibold">Buat anggaran</h2><input class="mt-4 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white placeholder-slate-400" name="name" placeholder="Contoh: Makan bulanan" required><input class="mt-3 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white placeholder-slate-400" name="amount" type="number" min=".01" step=".01" placeholder="Nominal" required><select class="mt-3 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white placeholder-slate-400" name="period"><option value="monthly">Bulanan</option><option value="weekly">Mingguan</option><option value="yearly">Tahunan</option></select><select class="mt-3 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white placeholder-slate-400" name="category_id"><option value="">Semua kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select><input class="mt-3 w-full rounded-xl border border-slate-600 bg-slate-700 p-3 text-white placeholder-slate-400" name="start_date" type="date" value="{{ now()->format('Y-m-d') }}" required><button class="mt-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-4 py-3 text-sm font-medium text-white">Simpan anggaran</button></form><div class="space-y-3">@forelse($budgets as $budget)<div class="rounded-2xl border border-slate-700 bg-slate-800 p-5 shadow-sm"><div class="flex justify-between gap-3"><div><h2 class="font-semibold">{{ $budget->name }}</h2><p class="mt-1 text-xs text-slate-400">{{ $budget->category?->name ?? 'Semua kategori' }} · {{ ucfirst($budget->period) }}</p></div><span class="font-semibold text-emerald-400">Rp {{ number_format($budget->amount,0,',','.') }}</span></div><div class="mt-4 h-2 rounded-full bg-slate-700"><div class="h-2 w-1/4 rounded-full bg-emerald-500"></div></div><p class="mt-2 text-xs text-slate-400">Anggaran aktif</p></div>@empty<div class="rounded-2xl bg-slate-800 p-8 text-center text-slate-400">Belum ada anggaran.</div>@endforelse</div></div></div>
+@php $periods = ['monthly' => 'Bulanan', 'weekly' => 'Mingguan', 'yearly' => 'Tahunan']; @endphp
+<div class="mx-auto max-w-5xl" data-enter>
+    <div>
+        <h1 class="font-display text-4xl font-semibold tracking-tight">Anggaran</h1>
+        <p class="mt-2 text-sm text-fog">Batas pengeluaran yang ingin kamu jaga untuk tiap periode.</p>
+    </div>
+
+    <div class="mt-10 grid gap-12 lg:grid-cols-[18rem_1fr]">
+        <form class="h-fit space-y-5 lg:sticky lg:top-12" method="POST" action="{{ route('budgets.store') }}" data-busy="Menyimpan">
+            @csrf
+            <h2 class="font-display text-lg font-semibold">Buat anggaran</h2>
+            <label class="label">Nama<input class="field" name="name" placeholder="Contoh: Makan bulanan" required></label>
+            <label class="label">Batas nominal<input class="field num" name="amount" type="number" min=".01" step=".01" placeholder="1500000" required></label>
+            <div class="grid grid-cols-2 gap-3">
+                <label class="label">Periode<select class="field" name="period">@foreach($periods as $v => $l)<option value="{{ $v }}">{{ $l }}</option>@endforeach</select></label>
+                <label class="label">Mulai<input class="field" name="start_date" type="date" value="{{ now()->format('Y-m-d') }}" required></label>
+            </div>
+            <label class="label">Kategori<select class="field" name="category_id"><option value="">Semua kategori</option>@foreach($categories as $category)<option value="{{ $category->id }}">{{ $category->name }}</option>@endforeach</select></label>
+            <button class="btn btn-primary w-full" type="submit">@include('partials.icon', ['n' => 'plus', 'class' => 'btn-icon h-4 w-4', 'stroke' => 2.2])<span>Simpan anggaran</span></button>
+        </form>
+
+        <div>
+            @forelse($budgets as $budget)
+                <div class="flex flex-wrap items-end justify-between gap-4 border-b border-paper-line py-6 first:pt-0">
+                    <div>
+                        <h2 class="font-display text-xl font-semibold">{{ $budget->name }}</h2>
+                        <p class="mt-1 text-sm text-fog">{{ $budget->category?->name ?? 'Semua kategori' }}, {{ strtolower($periods[$budget->period] ?? $budget->period) }} sejak {{ $budget->start_date?->translatedFormat('d M Y') }}</p>
+                    </div>
+                    <p class="num font-display text-3xl font-semibold tracking-tight"><span class="rp">Rp</span>{{ number_format($budget->amount, 0, ',', '.') }}</p>
+                </div>
+            @empty
+                <div class="rounded-2xl border border-dashed border-paper-line px-6 py-16 text-center">
+                    <p class="font-display text-lg font-semibold">Belum ada anggaran</p>
+                    <p class="mx-auto mt-1 max-w-sm text-sm text-fog">Mulai dari pos yang paling sering bocor, misalnya makan di luar atau belanja online.</p>
+                </div>
+            @endforelse
+        </div>
+    </div>
+</div>
 @endsection

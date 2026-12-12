@@ -1,70 +1,92 @@
 @extends('layouts.app')
-
+@section('title', 'Asisten')
 @section('content')
-<div class="mx-auto max-w-6xl">
-    @if($messages->isEmpty())
-        <section class="flex min-h-[30rem] flex-col items-center justify-center text-center">
-            <div class="flex h-20 w-20 items-center justify-center rounded-full bg-violet-500/20 text-4xl text-violet-400 shadow-[0_8px_30px_rgba(139,92,246,.18)]">✦</div>
-            <p class="mt-6 text-sm font-medium text-violet-400">Asisten keuangan pribadi</p>
-            <h1 class="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">Selamat {{ now()->hour < 12 ? 'pagi' : (now()->hour < 18 ? 'siang' : 'malam') }}, {{ auth()->user()->name }}</h1>
-            <p class="mt-4 max-w-xl text-lg text-slate-400">Ada yang bisa saya bantu kelola hari ini?</p>
-            <p class="mt-2 max-w-xl text-sm text-slate-400">Tanyakan kondisi keuanganmu atau catat transaksi menggunakan bahasa sehari-hari.</p>
-        </section>
-    @else
-        <section class="mx-auto max-w-4xl">
-            <div class="mb-8 text-center">
-                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-violet-500/20 text-2xl text-violet-400">✦</div>
-                <h1 class="mt-4 text-2xl font-semibold">Lanjutkan percakapanmu</h1>
-                <p class="mt-1 text-sm text-slate-400">Saya siap membantu mengelola keuanganmu.</p>
-            </div>
-            <div class="space-y-5">
-                @foreach($messages->sortBy('created_at') as $m)
-                    <article class="flex {{ $m->status === 'failed' ? 'justify-start' : 'justify-end' }}">
-                        <div class="max-w-[90%] md:max-w-[75%]">
-                            <div class="rounded-2xl {{ $m->status === 'failed' ? 'bg-red-900/30 text-red-300' : 'bg-slate-700 text-white' }} px-4 py-3 shadow-sm">
-                                @if($m->image_path)<img class="mb-2 max-h-56 rounded-xl object-contain" src="{{ route('chat.image', $m) }}" alt="Foto struk">@endif
-                                @if($m->message)<p class="whitespace-pre-wrap text-sm">{{ $m->message }}</p>@endif
-                            </div>
-                            @if($m->response)<div class="mt-2 rounded-2xl border border-slate-600 bg-slate-800 px-4 py-3 text-sm text-slate-300"><p class="whitespace-pre-wrap">{{ $m->response }}</p></div>@endif
-                            <p class="mt-1 px-2 text-[11px] text-slate-400">{{ $m->created_at?->format('d M Y, H:i') }} @if($m->status === 'failed')· Gagal @elseif($m->status === 'clarification')· Menunggu detail @endif</p>
-                        </div>
-                    </article>
-                @endforeach
-            </div>
-        </section>
-    @endif
-
-    <section class="mx-auto max-w-4xl {{ $messages->isEmpty() ? 'mt-2' : 'mt-10' }}">
-        <div class="rounded-2xl border border-slate-700 bg-slate-800 p-4 shadow-sm">
-            <p class="mb-3 text-sm font-medium text-slate-300">Coba tanyakan</p>
-            <div class="flex flex-wrap gap-2">
-                @foreach(['Berapa pengeluaran saya bulan ini?','Analisis kondisi keuangan saya.','Kategori pengeluaran terbesar?','Apakah anggaran saya hampir habis?','Catat pengeluaran hari ini.','Bagaimana kondisi saldo saya?'] as $prompt)
-                    <button class="prompt-chip rounded-full border border-slate-600 px-3 py-2 text-xs text-slate-400 transition hover:border-violet-500 hover:bg-violet-500/20 hover:text-violet-400" type="button" data-prompt="{{ $prompt }}">{{ $prompt }}</button>
-                @endforeach
-            </div>
+@php
+    $idr = fn ($v) => number_format(abs($v), 0, ',', '.');
+    $hour = now()->hour;
+    $greeting = $hour < 11 ? 'pagi' : ($hour < 15 ? 'siang' : ($hour < 18 ? 'sore' : 'malam'));
+    $monthName = \Carbon\Carbon::parse($from)->translatedFormat('F Y');
+@endphp
+<div class="mx-auto max-w-6xl" data-enter>
+    {{-- Balance: the one big number on the page --}}
+    <section class="flex flex-wrap items-end justify-between gap-8 border-b border-paper-line pb-10">
+        <div>
+            <p class="text-sm text-fog">Selamat {{ $greeting }}, {{ auth()->user()->name }}. Saldo kamu saat ini</p>
+            <p class="num mt-3 font-display text-5xl font-semibold tracking-[-0.035em] sm:text-7xl {{ $balance < 0 ? 'text-brick' : '' }}">{{ $balance < 0 ? '−' : '' }}<span class="rp">Rp</span>{{ $idr($balance) }}</p>
         </div>
-        <form class="mt-4 rounded-2xl border border-violet-500/40 bg-slate-800 p-3 shadow-[0_8px_30px_rgba(118,81,245,.08)] focus-within:ring-4 focus-within:ring-violet-500/20" method="POST" action="{{ route('chat.store') }}" enctype="multipart/form-data">
-            @csrf
-            <textarea id="dashboard-message" class="min-h-20 w-full resize-none border-0 bg-transparent p-2 text-sm text-white placeholder-slate-400 outline-none focus:ring-0" name="message" rows="3" placeholder="Tanyakan apa saja tentang keuanganmu..."></textarea>
-            <div class="flex items-center justify-between gap-3">
-                <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-slate-600 px-3 py-2 text-xs text-slate-400 hover:border-emerald-500 hover:bg-emerald-900/30">
-                    <span>📎</span><span>Foto struk</span>
-                    <input id="dashboard-image" class="sr-only" type="file" name="image" accept="image/jpeg,image/png,image/webp">
-                </label>
-                <div class="flex items-center gap-3"><span id="dashboard-image-name" class="max-w-40 truncate text-xs text-slate-400"></span><button id="dashboard-submit" class="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500 text-lg text-white hover:bg-emerald-700" type="submit" aria-label="Kirim">➤</button></div>
-            </div>
-        </form>
-        <p class="mt-3 text-center text-xs text-slate-400">AI akan memproses pesan dan menyimpan transaksi yang berhasil dikenali.</p>
+        <div class="w-full max-w-sm text-sm">
+            <h2 class="mb-2 font-display font-semibold">{{ $monthName }}</h2>
+            <dl>
+            <div class="flex items-baseline gap-2 py-1.5"><dt class="text-fog">Pemasukan</dt><span class="leader"></span><dd class="num font-semibold text-forest">+{{ $idr($income) }}</dd></div>
+            <div class="flex items-baseline gap-2 py-1.5"><dt class="text-fog">Pengeluaran</dt><span class="leader"></span><dd class="num font-semibold text-brick">−{{ $idr($expense) }}</dd></div>
+            <div class="flex items-baseline gap-2 border-t border-paper-line py-1.5 pt-2"><dt class="font-medium">Selisih</dt><span class="leader"></span><dd class="num font-semibold">{{ $net < 0 ? '−' : '+' }}{{ $idr($net) }}</dd></div>
+            </dl>
+        </div>
     </section>
+
+    <div class="mt-10 grid gap-10 lg:grid-cols-[1.7fr_1fr]">
+        {{-- Assistant --}}
+        <section aria-labelledby="assistant-title">
+            <h1 id="assistant-title" class="font-display text-2xl font-semibold tracking-tight">{{ $messages->isEmpty() ? 'Mau catat apa hari ini?' : 'Percakapan terakhir' }}</h1>
+            <p class="mt-1 text-sm text-fog">Tulis seperti chat biasa. Transaksi yang dikenali langsung masuk ke buku kas.</p>
+
+            @if($messages->isNotEmpty())
+                <div class="mt-6 max-h-[28rem] space-y-5 overflow-y-auto pr-1" data-scroll-bottom>
+                    @include('partials.chat-thread', ['messages' => $messages->sortBy('created_at')])
+                </div>
+            @endif
+
+            <div class="mt-6">@include('partials.composer', ['id' => 'dash'])</div>
+
+            <div class="mt-4 flex flex-wrap gap-2">
+                @foreach(['Berapa pengeluaran saya bulan ini?', 'Kategori pengeluaran terbesar?', 'Apakah anggaran saya hampir habis?', 'Analisis kondisi keuangan saya'] as $prompt)
+                    <button class="chip" type="button" data-prompt="{{ $prompt }}">{{ $prompt }}</button>
+                @endforeach
+            </div>
+        </section>
+
+        {{-- Side ledger --}}
+        <aside class="space-y-10">
+            <section>
+                <div class="flex items-baseline justify-between">
+                    <h2 class="font-display text-lg font-semibold">Transaksi bulan ini</h2>
+                    <a class="link text-sm" href="{{ route('transactions.index') }}">Lihat semua</a>
+                </div>
+                <ul class="mt-4 rounded-2xl border border-paper-line bg-paper-2 px-5 py-3 text-sm">
+                    @forelse($transactions as $t)
+                        <li>
+                            <a class="group flex items-baseline gap-2 py-2.5" href="{{ route('transactions.show', $t) }}">
+                                <span class="min-w-0 truncate font-medium transition group-hover:text-brass-dark">{{ $t->description }}</span>
+                                <span class="leader"></span>
+                                <span class="num shrink-0 font-semibold {{ $t->type === 'income' ? 'text-forest' : 'text-brick' }}">{{ $t->type === 'income' ? '+' : '−' }}{{ $idr($t->amount) }}</span>
+                            </a>
+                        </li>
+                    @empty
+                        <li class="py-6 text-center text-fog">Belum ada transaksi bulan ini. Coba ketik "gaji 5 juta" di kolom chat.</li>
+                    @endforelse
+                </ul>
+            </section>
+
+            <section>
+                <div class="flex items-baseline justify-between">
+                    <h2 class="font-display text-lg font-semibold">Target tabungan</h2>
+                    <a class="link text-sm" href="{{ route('goals.index') }}">Kelola</a>
+                </div>
+                <div class="mt-4 space-y-4">
+                    @forelse($goals as $goal)
+                        <div>
+                            <div class="flex items-baseline justify-between text-sm"><span class="font-medium">{{ $goal->name }}</span><span class="num text-fog">{{ number_format($goal->progress, 0) }}%</span></div>
+                            <div class="meter mt-2"><span class="bg-brass" style="width: {{ min(100, $goal->progress) }}%"></span></div>
+                        </div>
+                    @empty
+                        <p class="text-sm text-fog">Belum ada target. <a class="link" href="{{ route('goals.index') }}">Buat target pertama</a></p>
+                    @endforelse
+                </div>
+            </section>
+        </aside>
+    </div>
 </div>
 @push('scripts')
-<script>
-document.querySelectorAll('.prompt-chip').forEach(function (chip) { chip.addEventListener('click', function () { const input = document.getElementById('dashboard-message'); input.value = chip.dataset.prompt; input.focus(); }); });
-const dashboardForm = document.querySelector('form[action="{{ route('chat.store') }}"]');
-const dashboardInput = document.getElementById('dashboard-message');
-dashboardInput?.addEventListener('input', function () { this.style.height = 'auto'; this.style.height = `${this.scrollHeight}px`; });
-dashboardForm?.addEventListener('submit', function () { const button = document.getElementById('dashboard-submit'); button.disabled = true; button.textContent = '…'; button.classList.add('opacity-70'); });
-document.getElementById('dashboard-image')?.addEventListener('change', function () { document.getElementById('dashboard-image-name').textContent = this.files[0]?.name || ''; });
-</script>
+<script>document.querySelectorAll('[data-scroll-bottom]').forEach(el => el.scrollTop = el.scrollHeight);</script>
 @endpush
 @endsection

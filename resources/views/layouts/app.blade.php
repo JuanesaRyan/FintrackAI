@@ -3,47 +3,71 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? 'FinTrack AI' }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: { extend: { colors: { brand: '#16A36A', ai: '#7651F5', ink: '#172033' } } }
-        };
-    </script>
+    <meta name="theme-color" content="#101B33">
+    <title>@hasSection('title')@yield('title') · FinTrack AI @else FinTrack AI @endif</title>
+    @include('partials.head')
     @stack('head')
 </head>
-<body class="min-h-screen bg-slate-900 font-sans text-white">
+<body class="min-h-screen bg-paper font-sans text-ink">
     @auth
-        <div class="mx-auto min-h-screen max-w-[1500px] px-3 py-3 sm:px-5 lg:px-7">
-            <header class="sticky top-3 z-30 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-700 bg-slate-800/95 px-4 py-3 shadow-sm backdrop-blur md:flex-nowrap">
-                <a class="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight" href="{{ route('dashboard') }}">
-                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500 text-lg text-white">✦</span>
-                    <span>FinTrack <span class="text-emerald-400">AI</span></span>
+        @php
+            $nav = [
+                ['dashboard', 'Asisten', 'dashboard', 'chat'],
+                ['transactions.index', 'Transaksi', 'transactions.*', 'list'],
+                ['categories.index', 'Kategori', 'categories.*', 'tag'],
+                ['budgets.index', 'Anggaran', 'budgets.*', 'wallet'],
+                ['goals.index', 'Target tabungan', 'goals.*', 'target'],
+                ['analytics', 'Analitik', 'analytics', 'chart'],
+            ];
+            $initials = collect(explode(' ', auth()->user()->name))->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode('');
+        @endphp
+        <div class="lg:flex">
+            {{-- Sidebar (desktop) --}}
+            <aside class="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-ink px-5 py-6 text-white lg:flex">
+                <a class="flex items-center gap-3 px-2" href="{{ route('dashboard') }}">
+                    @include('partials.logo')
+                    <span class="font-display text-lg font-semibold tracking-tight">FinTrack</span>
+                    <span class="rounded-md border border-brass-light/40 px-1.5 py-0.5 text-[10px] font-semibold text-brass-light">AI</span>
                 </a>
-                <nav class="order-3 flex w-full items-center gap-1 overflow-x-auto text-xs md:order-2 md:ml-5 md:w-auto md:flex-1">
-                    @foreach([
-                        ['dashboard','Dashboard','dashboard'],
-                        ['transactions.index','Transaksi','transactions.*'],
-                        ['categories.index','Kategori','categories.*'],
-                        ['budgets.index','Anggaran','budgets.*'],
-                        ['goals.index','Target Tabungan','goals.*'],
-                        ['analytics','Analitik','analytics']
-                    ] as [$route,$label,$active])
-                        <a class="whitespace-nowrap rounded-full px-3 py-2 transition {{ request()->routeIs($active) ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:bg-slate-700 hover:text-white' }}" href="{{ route($route) }}">{{ $label }}</a>
+                <nav class="mt-10 flex flex-col gap-1" aria-label="Menu utama">
+                    @foreach($nav as [$route, $label, $active, $icon])
+                        <a class="nav-link" href="{{ route($route) }}" @if(request()->routeIs($active)) aria-current="page" @endif>
+                            @include('partials.icon', ['n' => $icon])
+                            <span class="nav-label">{{ $label }}</span>
+                        </a>
                     @endforeach
                 </nav>
-                <div class="ml-auto flex items-center gap-2 text-slate-400">
-                    <button class="hidden h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-sm hover:bg-slate-600 sm:flex" type="button" aria-label="Cari">⌕</button>
-                    <button class="hidden h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-sm hover:bg-slate-600 sm:flex" type="button" aria-label="Notifikasi">♧</button>
-                    <button class="hidden h-9 w-9 items-center justify-center rounded-full bg-slate-700 text-sm hover:bg-slate-600 sm:flex" type="button" aria-label="Pengaturan">⚙</button>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-full bg-violet-500/20 text-xs font-semibold text-violet-400">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span>
-                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="ml-1 text-xs text-slate-400 hover:text-red-500" type="submit">Keluar</button></form>
+                <div class="mt-auto rounded-2xl border border-white/10 bg-white/[.03] p-4">
+                    <div class="flex items-center gap-3">
+                        <span class="flex h-10 w-10 items-center justify-center rounded-full bg-brass-light/15 font-display text-sm font-semibold text-brass-light">{{ strtoupper($initials) }}</span>
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-semibold">{{ auth()->user()->name }}</p>
+                            <p class="truncate text-xs text-fog-2">{{ auth()->user()->email }}</p>
+                        </div>
+                    </div>
+                    <form class="mt-3" method="POST" action="{{ route('logout') }}">@csrf
+                        <button class="btn btn-ghost-dark w-full py-2.5 text-xs" type="submit">@include('partials.icon', ['n' => 'logout', 'class' => 'h-4 w-4'])<span>Keluar</span></button>
+                    </form>
                 </div>
+            </aside>
+
+            {{-- Top bar (mobile) --}}
+            <header class="sticky top-0 z-30 bg-ink text-white lg:hidden">
+                <div class="flex items-center justify-between px-4 py-3">
+                    <a class="flex items-center gap-2" href="{{ route('dashboard') }}">@include('partials.logo')<span class="font-display font-semibold">FinTrack</span></a>
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button class="icon-btn text-fog-2 hover:bg-white/10 hover:text-white" type="submit" aria-label="Keluar">@include('partials.icon', ['n' => 'logout'])</button></form>
+                </div>
+                <nav class="flex gap-1 overflow-x-auto px-3 pb-3 text-sm" aria-label="Menu utama">
+                    @foreach($nav as [$route, $label, $active, $icon])
+                        <a class="nav-link nav-pill shrink-0 whitespace-nowrap py-2" href="{{ route($route) }}" @if(request()->routeIs($active)) aria-current="page" @endif><span class="nav-label">{{ $label }}</span></a>
+                    @endforeach
+                </nav>
             </header>
-            <main class="py-6 md:py-8">
-                @if(session('success'))<div class="mb-5 rounded-xl border border-emerald-700 bg-emerald-900/30 p-3 text-sm text-emerald-300">{{ session('success') }}</div>@endif
-                @if(session('error'))<div class="mb-5 rounded-xl border border-red-700 bg-red-900/30 p-3 text-sm text-red-300">{{ session('error') }}</div>@endif
-                @if($errors->any())<div class="mb-5 rounded-xl border border-red-700 bg-red-900/30 p-3 text-sm text-red-300"><ul class="list-inside list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
+
+            <main class="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-12">
+                @if(session('success'))<div class="flash mb-6 flex items-center gap-3 rounded-xl border border-forest/20 bg-forest-soft px-4 py-3 text-sm text-forest"><span class="h-2 w-2 rounded-full bg-forest"></span>{{ session('success') }}</div>@endif
+                @if(session('error'))<div class="flash mb-6 rounded-xl border border-brick/20 bg-brick-soft px-4 py-3 text-sm text-brick">{{ session('error') }}</div>@endif
+                @if($errors->any())<div class="flash mb-6 rounded-xl border border-brick/20 bg-brick-soft px-4 py-3 text-sm text-brick"><ul class="list-inside list-disc space-y-1">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
                 @yield('content')
             </main>
         </div>
