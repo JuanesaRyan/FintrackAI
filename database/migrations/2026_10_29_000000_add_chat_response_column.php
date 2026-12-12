@@ -15,7 +15,7 @@ return new class extends Migration
             });
         }
 
-        if (Schema::hasColumn('chat_messages', 'status')) {
+        if (DB::getDriverName() === 'mysql' && Schema::hasColumn('chat_messages', 'status')) {
             DB::statement(
                 "ALTER TABLE chat_messages MODIFY status ENUM('pending', 'processed', 'clarification', 'failed') NOT NULL DEFAULT 'pending'"
             );
@@ -24,7 +24,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (Schema::hasColumn('chat_messages', 'status')) {
+        if (DB::getDriverName() === 'mysql' && Schema::hasColumn('chat_messages', 'status')) {
             DB::statement(
                 "ALTER TABLE chat_messages MODIFY status ENUM('pending', 'processed', 'failed') NOT NULL DEFAULT 'pending'"
             );

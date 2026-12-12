@@ -1,0 +1,8 @@
+/vendor
+/node_modules
+/storage/logs
+/storage/framework/views/*.php
+/storage/app/chat-images
+.env
+.env.*
+*.sql
