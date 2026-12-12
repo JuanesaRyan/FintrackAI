@@ -2,6 +2,7 @@
 
 namespace App\Services\AI;
 
+use Illuminate\Http\Client\{ConnectionException,PendingRequest,RequestException};
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\UploadedFile;
 use RuntimeException;
@@ -40,7 +41,8 @@ class TransactionParser
                 ];
             }
 
-            $response = Http::timeout(30)->post($url.'?key='.urlencode($key), [
+            // Key goes in a header, never the URL, so it cannot leak through exception messages or logs.
+            $response = $this->client()->withHeaders(['x-goog-api-key' => $key])->post($url, [
                 'contents' => [
                     ['role' => 'user', 'parts' => $parts],
                 ],
@@ -51,7 +53,7 @@ class TransactionParser
             ])->throw();
             $content = data_get($response->json(), 'candidates.0.content.parts.0.text');
         } else {
-            $response = Http::withToken($key)->timeout(30)->post(config('services.ai.url'), [
+            $response = $this->client()->withToken($key)->post(config('services.ai.url'), [
                 'model' => config('services.ai.model'),
                 'temperature' => 0,
                 'response_format' => ['type' => 'json_object'],
@@ -69,5 +71,12 @@ class TransactionParser
         }
 
         return $data;
+    }
+
+    /** Retries busy (429/5xx) and timed-out calls twice; Gemini often returns 503 under high demand. */
+    private function client(): PendingRequest
+    {
+        return Http::timeout(40)->retry(3, 1500, fn ($e) => $e instanceof ConnectionException
+            || ($e instanceof RequestException && in_array($e->response->status(), [429, 500, 502, 503, 504], true)));
     }
 }

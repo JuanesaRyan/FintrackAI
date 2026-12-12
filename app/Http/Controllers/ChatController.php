@@ -6,6 +6,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use App\Services\AI\TransactionParser;
+use Illuminate\Http\Client\{ConnectionException,RequestException};
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Throwable;
 class ChatController extends Controller
 {
@@ -109,9 +112,11 @@ class ChatController extends Controller
 
             return redirect()->route('dashboard')->with('success', $response);
         } catch (Throwable $e) {
-            $message->update(['status' => 'failed', 'response' => $e->getMessage()]);
+            report($e);
+            $error = $this->friendlyError($e);
+            $message->update(['status' => 'failed', 'response' => $error]);
 
-            return back()->with('error', $e->getMessage());
+            return back()->with('error', $error);
         }
     }
 
@@ -145,5 +150,29 @@ class ChatController extends Controller
         $lines[] = $recent->isEmpty() ? 'Belum ada transaksi.' : 'Transaksi terakhir: '.$recent->map(fn ($t) => $t->transaction_date?->toDateString().' '.($t->type === 'income' ? '+' : '-').$rp($t->amount).' '.$t->description.' ['.($t->category?->name ?? '-').']')->implode('; ');
 
         return implode("\n", $lines);
+    }
+
+    /** Never show raw exceptions: they can carry request URLs and provider internals. */
+    private function friendlyError(Throwable $e): string
+    {
+        if ($e instanceof ConnectionException) {
+            return 'AI sedang lambat merespons. Coba kirim lagi sebentar lagi.';
+        }
+        if ($e instanceof RequestException) {
+            $status = $e->response->status();
+            if (in_array($status, [429, 500, 502, 503, 504], true)) {
+                return 'Layanan AI sedang sibuk. Coba kirim lagi dalam beberapa saat.';
+            }
+
+            return 'Layanan AI menolak permintaan (kode '.$status.'). Periksa AI_API_KEY dan AI_MODEL.';
+        }
+        if ($e instanceof ValidationException) {
+            return 'Data dari AI tidak lengkap atau tidak valid: '.collect($e->errors())->flatten()->first();
+        }
+        if ($e instanceof RuntimeException) {
+            return $e->getMessage();
+        }
+
+        return 'Pesan gagal diproses. Coba lagi.';
     }
 }

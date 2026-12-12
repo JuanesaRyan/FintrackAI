@@ -271,4 +271,31 @@ class AppFlowTest extends TestCase
         $this->assertSame('Pengeluaranmu bulan ini Rp40.000.', $reply->response);
         $this->assertSame(1, $user->transactions()->count());
     }
+
+    public function test_gemini_key_is_sent_in_header_and_busy_errors_are_retried(): void
+    {
+        config(['services.ai.key' => 'rahasia-key', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'm']);
+        \Illuminate\Support\Facades\Http::fake(['gemini.test/*' => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['error' => ['code' => 503]], 503)
+            ->push(['candidates' => [['content' => ['parts' => [['text' => '{"transactions":[],"reply":"Halo"}']]]]]])]);
+
+        $result = app(TransactionParser::class)->parse('halo');
+
+        $this->assertSame('Halo', $result['reply']);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'rahasia-key')
+            && ! str_contains($request->url(), 'rahasia-key'));
+    }
+
+    public function test_chat_errors_never_expose_the_api_key(): void
+    {
+        $user = $this->registerUser();
+        config(['services.ai.key' => 'rahasia-key', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'm']);
+        \Illuminate\Support\Facades\Http::fake(['gemini.test/*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 503]], 503)]);
+
+        $this->post('/chat', ['message' => 'kopi 20rb'])->assertRedirect();
+
+        $failed = $user->chatMessages()->latest('id')->first();
+        $this->assertSame('failed', $failed->status);
+        $this->assertSame('Layanan AI sedang sibuk. Coba kirim lagi dalam beberapa saat.', $failed->response);
+    }
 }
