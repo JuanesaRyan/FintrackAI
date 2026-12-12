@@ -32,8 +32,14 @@ class ChatController extends Controller
         ]);
 
         try {
-            $parsed = $parser->parse($data['message'] ?? '', $r->file('image'));
+            $parsed = $parser->parse($data['message'] ?? '', $r->file('image'), $this->financialContext($user));
             $transactions = $parsed['transactions'] ?? [];
+
+            if (! $transactions && ! empty($parsed['reply'])) {
+                $message->update(['status' => 'processed', 'response' => trim($parsed['reply'])]);
+
+                return redirect()->route('dashboard');
+            }
 
             if ($parsed['clarification'] ?? null) {
                 $response = $parsed['clarification'];
@@ -107,5 +113,37 @@ class ChatController extends Controller
 
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    /** Compact summary of the user's own data, so the AI can answer questions about it. */
+    private function financialContext($user): string
+    {
+        $rp = fn ($n) => 'Rp'.number_format((float) $n, 0, ',', '.');
+        $tx = $user->transactions();
+        $month = [now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString()];
+        $lastMonth = [now()->subMonthNoOverflow()->startOfMonth()->toDateString(), now()->subMonthNoOverflow()->endOfMonth()->toDateString()];
+        $sum = fn ($type, $range) => (clone $tx)->where('type', $type)->whereBetween('transaction_date', $range)->sum('amount');
+        $balance = $user->account->initial_balance + (clone $tx)->where('type', 'income')->sum('amount') - (clone $tx)->where('type', 'expense')->sum('amount');
+
+        $lines = [
+            'Saldo saat ini: '.$rp($balance),
+            'Bulan ini: pemasukan '.$rp($sum('income', $month)).', pengeluaran '.$rp($sum('expense', $month)),
+            'Bulan lalu: pemasukan '.$rp($sum('income', $lastMonth)).', pengeluaran '.$rp($sum('expense', $lastMonth)),
+        ];
+        $byCategory = (clone $tx)->where('type', 'expense')->whereBetween('transaction_date', $month)->with('category')->get()
+            ->groupBy(fn ($t) => $t->category?->name ?? 'Tanpa kategori')->map->sum('amount')->sortDesc()->take(8);
+        if ($byCategory->isNotEmpty()) {
+            $lines[] = 'Pengeluaran bulan ini per kategori: '.$byCategory->map(fn ($v, $k) => $k.' '.$rp($v))->implode('; ');
+        }
+        foreach ($user->budgets()->with('category')->get()->each->withSpent() as $b) {
+            $lines[] = 'Anggaran '.$b->name.' ('.($b->category?->name ?? 'semua kategori').', '.$b->period.'): batas '.$rp($b->amount).', terpakai '.$rp($b->spent).' ('.$b->usage.'%)';
+        }
+        foreach ($user->savingGoals()->where('status', 'active')->get() as $g) {
+            $lines[] = 'Target '.$g->name.': '.$rp($g->current_amount).' dari '.$rp($g->target_amount).($g->target_date ? ', tenggat '.$g->target_date->toDateString() : '');
+        }
+        $recent = (clone $tx)->with('category')->latest('transaction_date')->latest('id')->take(15)->get();
+        $lines[] = $recent->isEmpty() ? 'Belum ada transaksi.' : 'Transaksi terakhir: '.$recent->map(fn ($t) => $t->transaction_date?->toDateString().' '.($t->type === 'income' ? '+' : '-').$rp($t->amount).' '.$t->description.' ['.($t->category?->name ?? '-').']')->implode('; ');
+
+        return implode("\n", $lines);
     }
 }

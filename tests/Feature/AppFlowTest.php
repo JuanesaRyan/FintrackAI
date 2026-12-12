@@ -251,4 +251,24 @@ class AppFlowTest extends TestCase
             ->assertDontSee('cdn.tailwindcss.com', false)->assertDontSee('fonts.googleapis.com', false);
         $this->assertFileExists(public_path('css/app.css'));
     }
+
+    public function test_chat_answers_finance_questions_with_user_data(): void
+    {
+        $user = $this->registerUser();
+        $this->post('/transactions', [
+            'description' => 'Bensin', 'amount' => 40000, 'type' => 'expense',
+            'transaction_date' => now()->toDateString(),
+        ])->assertSessionHasNoErrors();
+
+        $this->mock(TransactionParser::class)->shouldReceive('parse')
+            ->withArgs(fn ($message, $image, $context) => str_contains($context, 'pengeluaran Rp40.000') && str_contains($context, 'Bensin'))
+            ->andReturn(['transactions' => [], 'reply' => 'Pengeluaranmu bulan ini Rp40.000.']);
+
+        $this->post('/chat', ['message' => 'Berapa pengeluaran saya bulan ini?'])->assertRedirect();
+
+        $reply = $user->chatMessages()->latest('id')->first();
+        $this->assertSame('processed', $reply->status);
+        $this->assertSame('Pengeluaranmu bulan ini Rp40.000.', $reply->response);
+        $this->assertSame(1, $user->transactions()->count());
+    }
 }
