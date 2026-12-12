@@ -78,7 +78,7 @@ class ChatController extends Controller
                     $category = null;
                     if (! empty($validated['category'])) {
                         $category = Category::where('type', $validated['type'])
-                            ->where('name', $validated['category'])
+                            ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($validated['category']))])
                             ->where(function ($query) use ($user) {
                                 $query->whereNull('user_id')->orWhere('user_id', $user->id);
                             })
@@ -130,7 +130,11 @@ class ChatController extends Controller
         $sum = fn ($type, $range) => (clone $tx)->where('type', $type)->whereBetween('transaction_date', $range)->sum('amount');
         $balance = $user->account->initial_balance + (clone $tx)->where('type', 'income')->sum('amount') - (clone $tx)->where('type', 'expense')->sum('amount');
 
+        $categories = Category::whereNull('user_id')->orWhere('user_id', $user->id)->orderBy('name')->get()->groupBy('type');
         $lines = [
+            // The AI must pick one of these exact names for "category", or the transaction is saved uncategorised.
+            'Kategori pengeluaran yang tersedia: '.($categories['expense'] ?? collect())->pluck('name')->implode(', '),
+            'Kategori pemasukan yang tersedia: '.($categories['income'] ?? collect())->pluck('name')->implode(', '),
             'Saldo saat ini: '.$rp($balance),
             'Bulan ini: pemasukan '.$rp($sum('income', $month)).', pengeluaran '.$rp($sum('expense', $month)),
             'Bulan lalu: pemasukan '.$rp($sum('income', $lastMonth)).', pengeluaran '.$rp($sum('expense', $lastMonth)),

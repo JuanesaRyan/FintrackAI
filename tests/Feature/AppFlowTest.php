@@ -261,7 +261,7 @@ class AppFlowTest extends TestCase
         ])->assertSessionHasNoErrors();
 
         $this->mock(TransactionParser::class)->shouldReceive('parse')
-            ->withArgs(fn ($message, $image, $context) => str_contains($context, 'pengeluaran Rp40.000') && str_contains($context, 'Bensin'))
+            ->withArgs(fn ($message, $image, $context) => str_contains($context, 'pengeluaran Rp40.000') && str_contains($context, 'Bensin') && str_contains($context, 'Kategori pengeluaran yang tersedia: '))
             ->andReturn(['transactions' => [], 'reply' => 'Pengeluaranmu bulan ini Rp40.000.']);
 
         $this->post('/chat', ['message' => 'Berapa pengeluaran saya bulan ini?'])->assertRedirect();

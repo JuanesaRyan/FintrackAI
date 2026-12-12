@@ -20,6 +20,7 @@ class TransactionParser
         }
 
         $prompt = 'Extract Indonesian finance transactions as JSON: {"transactions":[{"description":"string","amount":number,"type":"income|expense","transaction_date":"YYYY-MM-DD","category":"string|null","notes":"string|null","items":[{"name":"string","quantity":number,"price":number}]}],"clarification":"string|null","reply":"string|null"}. Never invent missing amounts, item prices, quantities, or dates. Use today as provided by the application context.'
+            .' For category, use exactly one of the available category names for that type listed in the financial data, or null if none fits.'
             .' If the message records new income or spending, fill transactions. If it is incomplete, ask in clarification.'
             .' If it is instead a question or request about the user\'s finances (totals, biggest category, budgets, savings, analysis, advice), leave transactions empty and answer in reply,'
             .' in Indonesian, in at most 6 short sentences or bullet lines, using only the financial data below; format money like Rp1.250.000. If the data cannot answer it, say what is missing.'
