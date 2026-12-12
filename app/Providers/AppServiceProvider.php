@@ -21,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         // Vercel terminates TLS at its edge; generate https URLs so forms and assets are not blocked as mixed content.
-        if (env('VERCEL')) {
+        if ($this->app->environment('production')) {
             URL::forceScheme('https');
         }
     }

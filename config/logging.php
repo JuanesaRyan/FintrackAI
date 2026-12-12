@@ -93,7 +93,9 @@ return [
             'driver' => 'monolog',
             'level' => env('LOG_LEVEL', 'debug'),
             'handler' => StreamHandler::class,
-            'formatter' => env('LOG_STDERR_FORMATTER'),
+            // One line per error without the stack trace: Vercel truncates long log lines, which hid the message.
+            'formatter' => env('LOG_STDERR_FORMATTER', \Monolog\Formatter\LineFormatter::class),
+            'formatter_with' => ['includeStacktraces' => false],
             'with' => [
                 'stream' => 'php://stderr',
             ],
