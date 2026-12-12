@@ -65,7 +65,9 @@ return [
 
         'pgsql' => [
             'driver' => 'pgsql',
-            'url' => env('DATABASE_URL'),
+            // Neon's pooler (PgBouncer, transaction mode) breaks PDO prepared statements inside
+            // transactions (25P02 on register), so prefer the direct connection when it is available.
+            'url' => env('DATABASE_URL_UNPOOLED', env('DATABASE_URL')),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'forge'),
