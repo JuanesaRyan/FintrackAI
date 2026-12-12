@@ -4,6 +4,8 @@
 
 <p align="center">Catat keuangan lewat obrolan. Kamu ketik satu kalimat, FinTrack yang merapikan bukunya.</p>
 
+<p align="center"><a href="https://fintrack-ai-silk.vercel.app">fintrack-ai-silk.vercel.app</a></p>
+
 ---
 
 FinTrack AI adalah aplikasi keuangan pribadi berbasis Laravel 10. Kamu cukup menulis "makan siang 35rb" atau mengirim foto struk, lalu AI (Gemini) mengubahnya menjadi transaksi lengkap dengan kategori, tanggal, dan rincian item. Semua data tetap bisa kamu catat, ubah, dan hapus secara manual.
