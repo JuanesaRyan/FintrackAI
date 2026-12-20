@@ -71,9 +71,12 @@ Ambil API key Gemini di [Google AI Studio](https://aistudio.google.com/apikey), 
 AI_API_KEY=isi-key-kamu
 AI_PROVIDER=gemini
 AI_MODEL=gemini-3-flash-preview
+AI_FALLBACK_MODEL=gemini-3.6-flash
 AI_THINKING_LEVEL=medium
 AI_API_URL=https://generativelanguage.googleapis.com/v1beta
 ```
+
+Kalau `AI_MODEL` sedang sibuk atau tidak merespons, chat otomatis mencoba `AI_FALLBACK_MODEL`. Kosongkan nilainya untuk mematikan fitur ini.
 
 Tanpa `AI_API_KEY`, chat tetap menyimpan pesanmu dan menampilkan pesan "AI belum dikonfigurasi". FinTrack tidak pernah mengarang transaksi. Pencatatan manual tetap berjalan normal.
 

@@ -325,4 +325,30 @@ class AppFlowTest extends TestCase
 
         $this->assertStringContainsString('Kuota harian AI sudah habis', $user->chatMessages()->latest('id')->first()->response);
     }
+
+    public function test_busy_gemini_model_falls_back_to_the_second_model(): void
+    {
+        config(['services.ai.key' => 'k', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'utama', 'services.ai.fallback_model' => 'cadangan']);
+        \Illuminate\Support\Facades\Http::fake([
+            '*/models/utama:*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 503]], 503),
+            '*/models/cadangan:*' => \Illuminate\Support\Facades\Http::response(['candidates' => [['content' => ['parts' => [['text' => '{"transactions":[],"reply":"Halo"}']]]]]]),
+        ]);
+
+        $this->assertSame('Halo', app(TransactionParser::class)->parse('halo')['reply']);
+    }
+
+    public function test_busy_error_is_kept_when_the_fallback_model_also_fails(): void
+    {
+        $user = $this->registerUser();
+        config(['services.ai.key' => 'k', 'services.ai.provider' => 'gemini', 'services.ai.url' => 'https://gemini.test/v1beta', 'services.ai.model' => 'utama', 'services.ai.fallback_model' => 'cadangan']);
+        \Illuminate\Support\Facades\Http::fake([
+            '*/models/utama:*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 503]], 503),
+            '*/models/cadangan:*' => \Illuminate\Support\Facades\Http::response(['error' => ['code' => 404]], 404),
+        ]);
+
+        $this->post('/chat', ['message' => 'kopi 20rb'])->assertRedirect();
+
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/models/cadangan:'));
+        $this->assertSame('Layanan AI sedang sibuk. Coba kirim lagi dalam beberapa saat.', $user->chatMessages()->latest('id')->first()->response);
+    }
 }

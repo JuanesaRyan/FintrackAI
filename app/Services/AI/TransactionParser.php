@@ -31,7 +31,6 @@ class TransactionParser
         $userPrompt = 'Today is '.now()->toDateString().'.'.($context !== '' ? "\nUser financial data:\n".$context : '')."\nMessage: ".$message;
 
         if (config('services.ai.provider') === 'gemini') {
-            $url = rtrim(config('services.ai.url'), '/').'/models/'.config('services.ai.model').':generateContent';
             $parts = [['text' => $prompt."\n".$userPrompt]];
             if ($image) {
                 $parts[] = [
@@ -42,8 +41,7 @@ class TransactionParser
                 ];
             }
 
-            // Key goes in a header, never the URL, so it cannot leak through exception messages or logs.
-            $response = $this->client()->withHeaders(['x-goog-api-key' => $key])->post($url, [
+            $body = [
                 'contents' => [
                     ['role' => 'user', 'parts' => $parts],
                 ],
@@ -53,7 +51,26 @@ class TransactionParser
                     'responseMimeType' => 'application/json',
                     'thinkingConfig' => ['thinkingLevel' => config('services.ai.thinking_level')],
                 ],
-            ])->throw();
+            ];
+            // Key goes in a header, never the URL, so it cannot leak through exception messages or logs.
+            // Two tries per model keeps the worst case (four 40 s timeouts) under Vercel's 300 s function limit.
+            $send = fn (string $model) => $this->client(2)->withHeaders(['x-goog-api-key' => $key])
+                ->post(rtrim(config('services.ai.url'), '/').'/models/'.$model.':generateContent', $body)->throw();
+
+            try {
+                $response = $send(config('services.ai.model'));
+            } catch (ConnectionException|RequestException $e) {
+                $fallback = config('services.ai.fallback_model');
+                if (!$fallback || !$this->isBusy($e)) {
+                    throw $e;
+                }
+                try {
+                    $response = $send($fallback);
+                } catch (ConnectionException|RequestException $fallbackError) {
+                    report($fallbackError);
+                    throw $e; // The main model being busy is what the user can act on.
+                }
+            }
             $content = data_get($response->json(), 'candidates.0.content.parts.0.text');
         } else {
             $response = $this->client()->withToken($key)->post(config('services.ai.url'), [
@@ -76,10 +93,15 @@ class TransactionParser
         return $data;
     }
 
-    /** Retries busy (5xx) and timed-out calls twice; Gemini often returns 503 under high demand. 429 is a quota limit, so retrying only burns more quota. */
-    private function client(): PendingRequest
+    /** Retries busy (5xx) and timed-out calls; Gemini often returns 503 under high demand. 429 is a quota limit, so retrying only burns more quota. */
+    private function client(int $tries = 3): PendingRequest
     {
-        return Http::timeout(40)->retry(3, 1500, fn ($e) => $e instanceof ConnectionException
-            || ($e instanceof RequestException && in_array($e->response->status(), [500, 502, 503, 504], true)));
+        return Http::timeout(40)->retry($tries, 1500, fn ($e) => $this->isBusy($e));
+    }
+
+    private function isBusy(\Throwable $e): bool
+    {
+        return $e instanceof ConnectionException
+            || ($e instanceof RequestException && in_array($e->response->status(), [500, 502, 503, 504], true));
     }
 }
